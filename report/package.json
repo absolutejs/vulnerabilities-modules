@@ -1,9 +1,9 @@
 {
   "name": "@absolutejs/vulnerabilities-report",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Deterministic, evidence-backed, print-ready HTML reports for AbsoluteJS vulnerability management.",
   "type": "module",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "repository": {
     "type": "git",

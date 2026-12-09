@@ -1,9 +1,9 @@
 {
   "name": "@absolutejs/vulnerabilities-worker",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "description": "Continuous feed refresh, inventory correlation, VEX, risk, remediation, leases, health, and metrics for AbsoluteJS vulnerability management.",
   "type": "module",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "repository": {
     "type": "git",
