@@ -1,5 +1,5 @@
 {
-  "lockfileVersion": 1,
+  "lockfileVersion": 2,
   "configVersion": 1,
   "workspaces": {
     "": {
@@ -32,19 +32,19 @@
     },
     "witness": {
       "name": "@absolutejs/vulnerabilities-witness",
-      "version": "0.7.14",
+      "version": "0.7.15",
       "bin": {
         "absolute-vulnerability-witness": "dist/server.js",
         "absolute-vulnerability-witness-backup": "dist/backupCli.js",
       },
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
-        "@absolutejs/secrets": "^0.9.9",
+        "@absolutejs/secrets": ">=0.9.9 <0.11.0",
         "@absolutejs/vulnerabilities": "^0.17.6",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
-        "@absolutejs/agency": "0.7.6",
+        "@absolutejs/agency": "0.8.0",
         "@absolutejs/changelog": "^0.10.0",
         "@types/bun": "1.3.14",
         "prettier": "3.8.1",
@@ -53,7 +53,7 @@
     },
     "worker": {
       "name": "@absolutejs/vulnerabilities-worker",
-      "version": "0.2.15",
+      "version": "0.3.0",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
         "@absolutejs/queue": "^0.10.3",
@@ -79,7 +79,7 @@
     },
   },
   "packages": {
-    "@absolutejs/agency": ["@absolutejs/agency@0.7.6", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.4 <2" } }, "sha512-AtiCgospO4w32Ci1nscY3QQQ5ADnAsI1lvIEOShwibmwTN/mSNhoDjdRFYXsWuh7opFG6ts9V3ibhETZLaRoAA=="],
+    "@absolutejs/agency": ["@absolutejs/agency@0.8.0", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "typebox": "^1.4.8" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.6 <2" } }, "sha512-NaIYBgw8+2C4X7/UDzJVhUo7VwGo1gLsCmGmSGtu75vqO3F7c+cIe0jsi5khElnpnkt5lJbhzjfVYYZ54dPXrw=="],
 
     "@absolutejs/attest": ["@absolutejs/attest@0.1.3", "", { "dependencies": { "@absolutejs/manifest": "^0.8.0", "@sinclair/typebox": "^0.34.0" }, "bin": { "absolute-attest": "dist/cli.js" } }, "sha512-1UKr30s2IkUKSmTEwAle3O2/RLJ71h8n84cXtMjXLKE/NlWKECRjJTWcofnWx+8mQZXPEFeRjZFf/PO9HBDnCw=="],
 
@@ -89,11 +89,11 @@
 
     "@absolutejs/manifest": ["@absolutejs/manifest@0.10.0", "", { "peerDependencies": { "typebox": ">=1.3.0 <2" }, "bin": { "absolute-manifest": "dist/cli.js" } }, "sha512-aBzi7PPFfEl51DdJfB2XXT5KHBiLlB0KeNHsU68XnfeqZmjOtFdxlcxYjbGep94sDTCgAbapNLCT+D4azDL5Eg=="],
 
-    "@absolutejs/queue": ["@absolutejs/queue@0.10.3", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": ">=0.2.0 <0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "elysia": "^2.0.0-rc.0" } }, "sha512-q/snAtU5i/+XLFy2YIeWMzNspmMbHEyw7awrqzW7gm2VTjunNRrVCgLBqURjY7JoYlv0IAohc2812+m8WqDU0w=="],
+    "@absolutejs/queue": ["@absolutejs/queue@0.10.4", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "elysia": "^2.0.0-rc.0" } }, "sha512-HwHTAwGcHVh0mJ1ic033xY0VCD5dt43fVbai40eNA1+bFP1/y+h6QO/y4sikcjiUS4ndMlce/rJa//XxdH2gDA=="],
 
-    "@absolutejs/secrets": ["@absolutejs/secrets@0.9.9", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.3.3", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/agency": ">=0.7.1 <0.8.0" } }, "sha512-BQ8Xsn+QCB0zK9cHZbMIucQn1tPqHqMb+QwG9BtCfTUtlJAYhPRE+lP4dBHSskARyazhYE336kOz1Rdw8GFTzA=="],
+    "@absolutejs/secrets": ["@absolutejs/secrets@0.10.0", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/agency": ">=0.8.0 <0.9.0" } }, "sha512-B2xLBVkXFcus6lrx1KnxUeNpXvK1MTOryFeGyHqleq0kghuc68O6owKeFuUun+NtzkS5eP5LuZ7u7VDO9dlBiQ=="],
 
-    "@absolutejs/telemetry": ["@absolutejs/telemetry@0.3.3", "", { "dependencies": { "@absolutejs/handoff": "^0.1.1" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.4 <2" }, "optionalPeers": ["drizzle-orm"] }, "sha512-VLYyGCUOQ+zUQwLL9VKiRf3jZJ+6BM074VutSMyc1ZyfZLHhlUOc6gvx5IQ6FXjzGBE6EGTbTTVGpK6L+vLZ8g=="],
+    "@absolutejs/telemetry": ["@absolutejs/telemetry@0.4.0", "", { "dependencies": { "@absolutejs/handoff": "^0.1.1" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["drizzle-orm"] }, "sha512-Z4yc3h278/4Nhw/02ruDa9dZW7MOvBsjFj5Homdo9mU9NwElqxqyftrZi9fHQmdyvCxxIDEZSwy4EWF0wq18EQ=="],
 
     "@absolutejs/vulnerabilities": ["@absolutejs/vulnerabilities@0.17.6", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@renovatebot/pep440": "5.0.0", "packageurl-js": "2.0.1", "semver": "7.8.5", "typebox": "^1.4.8" }, "bin": { "absolute-vulnerability-evidence": "dist/evidence-cli.js" } }, "sha512-xSCooConktMRVKSeC0uAMqJaB8xLG8Ewy3ZKa04aFrNiS5XsabwGIzr5hiWSXnAxgDhqnz+iv/bGvm3ZVr6vyw=="],
 
@@ -119,7 +119,7 @@
 
     "@types/bun": ["@types/bun@1.3.14", "", { "dependencies": { "bun-types": "1.3.14" } }, "sha512-h1hFqFVcvAvD9j9K7ZW7vd82aSA+rTdznZa+5bwvCwqSB1jmmfLcbIWhOLx1/+boy/xmjgCs/OMUL8hRJSmnPw=="],
 
-    "@types/node": ["@types/node@26.1.2", "", { "dependencies": { "undici-types": "~8.3.0" } }, "sha512-Vu4a5UFA9rIIFJ7rB/Vaafh9lrCQszopTCx6KjFboXTGQbPNasehVR5TEiithSDGyd1DEiUByggTZsg8jukeIg=="],
+    "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
 
     "bun-types": ["bun-types@1.3.14", "", { "dependencies": { "@types/node": "*" } }, "sha512-4N0ig0fEomHt5R0KCFWjovxow98rIoRwKolrYdCcknNwMekCXRnWEUvgu5soYV8QXtVsrUD8B95MBOZGPvr6KQ=="],
 
@@ -141,11 +141,11 @@
 
     "semver": ["semver@7.8.5", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA=="],
 
-    "typebox": ["typebox@1.4.8", "", {}, "sha512-f+JRzrqPeTFAPWt7V8GA5T42MZHOIpjLVAqZYo/wQ4Wze/hjd3xz4Vul2ps53Bky1Ko+fees1Pe7CWH121Rhaw=="],
+    "typebox": ["typebox@1.4.9", "", {}, "sha512-ZGAzjd4RT7qn4w1XmZ/J9tp8xM3rhBUcdJICsFcDhuGIaptSNJ8wbkvWDmi/1Q5Tt7ci41J2Zo4TWibq5F+tsw=="],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
-    "undici-types": ["undici-types@8.3.0", "", {}, "sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ=="],
+    "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
     "@absolutejs/attest/@absolutejs/manifest": ["@absolutejs/manifest@0.8.0", "", { "peerDependencies": { "@sinclair/typebox": ">=0.34.0 <0.35.0" }, "bin": { "absolute-manifest": "dist/cli.js" } }, "sha512-kV5BFe/jxXrZa2TVkmpqpIBe+6oZkfSd9GEvyHIBMXgk6k2ohlQPKLu4PSFehZE9fWC6VZMh/WvH6GVbxRsWjA=="],
   }
