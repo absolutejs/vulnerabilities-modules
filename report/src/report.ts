@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Value } from "@sinclair/typebox/value";
+import { Value } from "typebox/value";
 import {
   VulnerabilitySecurityReportInputSchema,
   type ReportedSecurityIssue,
