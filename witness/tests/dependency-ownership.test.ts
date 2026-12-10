@@ -13,10 +13,10 @@ const packageContract = (await Bun.file(
 describe("Secrets dependency ownership", () => {
   test("consumes the peer-safe Secrets line without bundling it", () => {
     expect(packageContract.dependencies?.["@absolutejs/secrets"]).toBe(
-      "^0.9.7",
+      "^0.9.9",
     );
     expect(packageContract.devDependencies?.["@absolutejs/agency"]).toBe(
-      "0.7.3",
+      "0.7.6",
     );
     expect(packageContract.scripts?.build).toContain(
       "--external @absolutejs/secrets",
