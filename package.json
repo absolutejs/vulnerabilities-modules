@@ -20,6 +20,6 @@
     "prettier": "3.8.1"
   },
   "dependencies": {
-    "@absolutejs/vulnerabilities-postgres": "^0.9.4"
+    "@absolutejs/vulnerabilities-postgres": "^0.10.0"
   }
 }
