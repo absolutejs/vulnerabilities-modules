@@ -108,3 +108,7 @@ Actions identity. Never deploy the mutable `main` tag. See
 [`deploy/README.md`](deploy/README.md) for the independence requirements,
 bootstrap sequence, hosted-platform quorum configuration, and repeatable Admin drill
 workflow.
+
+## Secrets 0.11 compatibility
+
+Witness 0.7.16 uses Secrets 0.11 for the service and backup CLI. Upgrade both together. Back up the encrypted file and verify the restore before rollout. The existing file format is retained. Keep the parent directory private and writable by the dedicated runtime identity so it can create a sibling lock and temporary file. After a host interruption verify that no writer remains before removing a stale lock. If a concurrent update rejects a write, reload current state before retrying. A running service sees backup changes on its next status read. Restart after changes to bootstrap tokens or the master key.

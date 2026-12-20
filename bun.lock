@@ -32,14 +32,14 @@
     },
     "witness": {
       "name": "@absolutejs/vulnerabilities-witness",
-      "version": "0.7.15",
+      "version": "0.7.16",
       "bin": {
         "absolute-vulnerability-witness": "dist/server.js",
         "absolute-vulnerability-witness-backup": "dist/backupCli.js",
       },
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
-        "@absolutejs/secrets": ">=0.9.9 <0.11.0",
+        "@absolutejs/secrets": "^0.11.0",
         "@absolutejs/vulnerabilities": "^0.17.6",
         "typebox": "^1.4.8",
       },
@@ -91,7 +91,7 @@
 
     "@absolutejs/queue": ["@absolutejs/queue@0.10.4", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "elysia": "^2.0.0-rc.0" } }, "sha512-HwHTAwGcHVh0mJ1ic033xY0VCD5dt43fVbai40eNA1+bFP1/y+h6QO/y4sikcjiUS4ndMlce/rJa//XxdH2gDA=="],
 
-    "@absolutejs/secrets": ["@absolutejs/secrets@0.10.0", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/agency": ">=0.8.0 <0.9.0" } }, "sha512-B2xLBVkXFcus6lrx1KnxUeNpXvK1MTOryFeGyHqleq0kghuc68O6owKeFuUun+NtzkS5eP5LuZ7u7VDO9dlBiQ=="],
+    "@absolutejs/secrets": ["@absolutejs/secrets@0.11.0", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/agency": ">=0.8.0 <0.9.0" } }, "sha512-GE9H9Cxj4RT/IJKRMZPqs9PJgo6V8KjYHz2skuQbQko42Qbn2j3P98RskP4j0IzXRXOtVEsrzLFovjXtGfajVQ=="],
 
     "@absolutejs/telemetry": ["@absolutejs/telemetry@0.4.0", "", { "dependencies": { "@absolutejs/handoff": "^0.1.1" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["drizzle-orm"] }, "sha512-Z4yc3h278/4Nhw/02ruDa9dZW7MOvBsjFj5Homdo9mU9NwElqxqyftrZi9fHQmdyvCxxIDEZSwy4EWF0wq18EQ=="],
 

@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createEvidenceWitnessSigningState,
+  createEvidenceWitnessService,
+  createMemoryEvidenceWitnessStore,
   EVIDENCE_WITNESS_BACKUP_VERIFICATION_CONTRACT,
   evidenceWitnessKeyRegistryFrom,
 } from "../src/index";
@@ -72,8 +74,26 @@ describe("evidence witness backup CLI", () => {
     expect(result.stdout).not.toContain(testFixture.passphrase);
   });
 
-  test("validates and records bounded restore evidence", async () => {
+  test("running service observes CLI backup updates and preserves them across signing rotation", async () => {
     const testFixture = await createFixture();
+    const signing = "EVIDENCE_WITNESS_SIGNING_STATE_JSON";
+    const backup = "EVIDENCE_WITNESS_BACKUP_VERIFICATION_JSON";
+    const service = createEvidenceWitnessService({
+      origin: "https://witness.example",
+      signingState: testFixture.state,
+      store: createMemoryEvidenceWitnessStore(),
+      loadBackupVerification: async () =>
+        JSON.parse((await testFixture.adapter.fetch(backup)) ?? "null"),
+      loadSigningState: async () => {
+        const value = await testFixture.adapter.fetch(signing);
+        if (!value) throw Error("Missing fixture state");
+        return value;
+      },
+      storeSigningState: async (value) => {
+        await testFixture.adapter.put!(signing, value);
+      },
+    });
+    expect((await service.status("fixture")).backup).toBeNull();
     const record = {
       contract: EVIDENCE_WITNESS_BACKUP_VERIFICATION_CONTRACT,
       databaseArtifactDigest: `sha256:${"a".repeat(64)}`,
@@ -81,7 +101,7 @@ describe("evidence witness backup CLI", () => {
       signingStateArtifactDigest: `sha256:${"b".repeat(64)}`,
       signingStateRestoredAt: "2026-08-03T01:01:00Z",
       verifiedAt: "2026-08-03T01:02:00Z",
-    };
+    } as const;
     const result = await run(
       "record-verification",
       testFixture,
@@ -91,6 +111,15 @@ describe("evidence witness backup CLI", () => {
     expect(result.stdout.trim()).toBe(
       EVIDENCE_WITNESS_BACKUP_VERIFICATION_CONTRACT,
     );
+    await expect(testFixture.adapter.put!(signing, "stale")).rejects.toThrow(
+      "changed",
+    );
+    expect((await service.status("fixture")).backup).toEqual(record);
+    const rotated = await service.rotate("2026-08-04T00:00:00Z");
+    const registry = await run("registry", testFixture);
+    expect(registry.exitCode).toBe(0);
+    expect(JSON.parse(registry.stdout)).toEqual(rotated);
+    expect(registry.stdout).not.toContain(testFixture.passphrase);
     const reopened = encryptedFileAdapter({
       key: { passphrase: testFixture.passphrase, type: "passphrase" },
       path: testFixture.path,

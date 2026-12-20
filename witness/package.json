@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/vulnerabilities-witness",
-  "version": "0.7.15",
+  "version": "0.7.16",
   "description": "Independent durable transparency witness with rollback, equivocation, key-rotation, and HTTP service primitives for AbsoluteJS vulnerability evidence.",
   "type": "module",
   "license": "BUSL-1.1",
@@ -68,7 +68,7 @@
   ],
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",
-    "@absolutejs/secrets": ">=0.9.9 <0.11.0",
+    "@absolutejs/secrets": "^0.11.0",
     "@absolutejs/vulnerabilities": "^0.17.6",
     "typebox": "^1.4.8"
   },
