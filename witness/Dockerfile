@@ -7,7 +7,7 @@ COPY src ./src
 COPY README.md LICENSE ./
 RUN bun run build
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:be019c1c74fe69204a42c4e10bc4d886a49bf5403ffa74374ef7baa408fc9a26 AS runtime
+FROM cgr.dev/chainguard/wolfi-base@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5 AS runtime
 
 LABEL org.opencontainers.image.source="https://github.com/absolutejs/vulnerabilities-modules"
 WORKDIR /app
