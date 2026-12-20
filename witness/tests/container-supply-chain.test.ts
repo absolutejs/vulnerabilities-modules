@@ -22,6 +22,13 @@ const actionReferences = [
 ].map(([, reference]) => reference);
 
 describe("Witness container supply chain", () => {
+  test("runs the locked workspace gates with the container builder's Bun version", () => {
+    const version = dockerfile.match(/^FROM oven\/bun:([\d.]+)-/mu)?.[1];
+    expect(version).toBeDefined();
+    expect(workflow).toContain(`BUN_VERSION: ${version}\n`);
+    expect(workflow).toContain("bun install --frozen-lockfile");
+  });
+
   test("pins every third-party action to an immutable commit", () => {
     expect(actionReferences.length).toBeGreaterThan(0);
     for (const reference of actionReferences) {
