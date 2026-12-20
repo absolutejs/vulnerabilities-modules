@@ -25,3 +25,6 @@ bun run build
 The Witness container remains independently deployable. Its package-local lock
 file is retained so `witness/Dockerfile` can build from the `witness/` context.
 Each workspace retains its own license and changelog.
+
+See the [Witness PostgreSQL 19 migration plan](docs/witness-postgresql-19.md)
+for release gates, rehearsal and rollback.
