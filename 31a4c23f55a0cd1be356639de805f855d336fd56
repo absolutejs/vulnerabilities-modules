@@ -1,0 +1,38 @@
+{
+  "algorithm": "Ed25519",
+  "trust": "Temporary local signing key. No CI trust granted.",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAF08ynCrH8eh2BCdEGuFqcH8mewA8VD7extp2ILEXOc0=\n-----END PUBLIC KEY-----\n",
+  "signed": {
+    "commit": "31a4c23f55a0cd1be356639de805f855d336fd56",
+    "tree": "9055665b666f10b6cc1790ea8fb7da47f2564d4c",
+    "repository": "https://github.com/absolutejs/vulnerabilities-modules.git",
+    "platform": "linux",
+    "architecture": "x64",
+    "bun": "1.4.2",
+    "scope": "Local package checks and signed tarball. CI builds independently.",
+    "environment": {
+      "NODE_OPTIONS": "--max-old-space-size=1320",
+      "TELEMETRY_OFF": "1"
+    },
+    "artifact": "vulnerabilities-modules.tgz",
+    "artifactSha256": "353ed8b05fa51d56e9501af8864e3b4023819f3eca2a62cdb02eba62c5738752",
+    "logSha256": "ca278d072268faed0865d1bf64d1971562e1d03cc06b2a724374e4633d06cf57",
+    "proof": {
+      "bun": "1.4.2",
+      "command": [
+        "bash",
+        "-c",
+        "set -eo pipefail\nbun install --frozen-lockfile\ncd witness\nbun run check:package\nbun pm pack --ignore-scripts --quiet --filename \"$W/vulnerabilities-modules.tgz\"\nsha256sum \"$W/vulnerabilities-modules.tgz\""
+      ],
+      "contractVersion": 1,
+      "createdAt": "2026-12-20T19:52:01.801Z",
+      "sourceTree": "9055665b666f10b6cc1790ea8fb7da47f2564d4c",
+      "attestation": {
+        "algorithm": "ed25519",
+        "keyId": "60b1a5bf32bb764ac43d60b3047f7b7dbdd4b5b83f33e6b6a37a754cef38f577",
+        "signature": "aKrazuPUJwNiOz21B/0tofHtY6DM/LlxCbNkmlIlUxPNQQvmMJgQMOeGn7M2+H8EOYtF+9CjP+n6U4TPe9AMDQ=="
+      }
+    }
+  },
+  "signatureOfCompactJson": "J5c0yfG7+cZA7dZXDqfFdcp7XKjAaTkhMBm/f8LDpX2fnryjCoCT3H+rck75luxPldlT+omg+t2DX6QWjLh5Cw=="
+}
