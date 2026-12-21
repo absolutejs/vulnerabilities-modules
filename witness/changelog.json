@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Accepts Secrets 0.12 (range >=0.11.0 <0.13.0), so an app on Secrets 0.12 installs one copy. The witness uses only encryptedFileAdapter from @absolutejs/secrets/broker, which 0.12 leaves unchanged."
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.7.17"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Require Secrets 0.11 to refresh backup evidence in running services and reject stale encrypted writes."
 				}
 			],
