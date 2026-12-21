@@ -1,0 +1,20 @@
+# Grype configuration for every scan in this repository (the witness image
+# scans run from the repository root, where Grype reads this file).
+#
+# A high or critical finding with no upstream fix gets a reviewed, time-boxed
+# entry here: never a weaker severity cutoff. Remove each entry as soon as a
+# fixed version ships. An empty list means the scans run at full strength.
+ignore:
+  # glibc catopen accepts LANG values containing "/" or "..", so a program that
+  # calls catopen can be made to load a crafted message catalog from anywhere.
+  # Wolfi's glibc 2.44-r38 (the witness runtime base) has no fixed build yet.
+  # It needs an attacker who controls LANG for a process that calls catopen:
+  # the witness environment comes only from the operator's deployment files,
+  # and Bun does not use catopen. Scoped to the glibc package: the same ID in
+  # anything else still fails the scan. (Wolfi names the package glibc-2.44.)
+  # Reviewed 2026-12-21 (vulnerabilities-modules#14).
+  # EXPIRES 2027-01-04: refresh the Wolfi runtime digest and drop this entry
+  # once a fixed glibc ships.
+  - vulnerability: CVE-2026-146837
+    package:
+      name: glibc-2.44
