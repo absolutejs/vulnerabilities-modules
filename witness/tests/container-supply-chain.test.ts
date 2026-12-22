@@ -14,7 +14,7 @@ const singleHostCompose = await Bun.file(
   new URL("witness/deploy/single-host/compose.yml", repositoryRoot),
 ).text();
 const postgresPersistence = await Bun.file(
-  new URL("witness/tests/postgres18-persistence.sh", repositoryRoot),
+  new URL("witness/tests/postgres19-persistence.sh", repositoryRoot),
 ).text();
 
 const actionReferences = [

@@ -24,14 +24,54 @@ first start. Keep supplying the same runtime credential source after bootstrap:
 the passphrase remains necessary to decrypt rotations, while the stored signing
 state and token take precedence over their bootstrap values.
 
-## PostgreSQL 18 image upgrades
+## PostgreSQL 19 cutover
 
-The pinned PostgreSQL 18.7 image uses the existing data directory at
-`/var/lib/postgresql/18/docker`. When moving an existing Alpine-based
-installation to this image, restore a verified logical backup into a fresh
-volume. The images use different system locale libraries. A logical restore
-rebuilds indexes with the destination collation. Keep the previous volume
-and image until the restored witness passes its integrity and health checks.
+Witness 0.7.19 moves the support image to PostgreSQL 19 in a new volume,
+`postgres19-data`, with its data directory at `/var/lib/postgresql/19/docker`.
+The PostgreSQL 18 volume, `postgres-data`, is never opened by 19 and stays
+untouched for rollback. `absolutejs-evidence-witness-postgres-cutover` copies
+the database across and refuses to finish unless every observation matches.
+CI rehearses the whole cutover with real signed checkpoints
+(`witness/tests/witness-postgres19-cutover.sh`).
+
+While one witness is down, the control plane's quorum falls to one of two and
+it raises the witness incident. Choose a window with no delivery, and move one
+witness at a time. Each takes about ten minutes.
+
+1. Preload and verify the signed witness 0.7.19 image and the PostgreSQL 19
+   image by the digests in this directory's `compose.yml`.
+2. Record the current registry and the latest checkpoint: `GET /v1/keys`,
+   and `GET /v1/status` with a subject token.
+3. Take the off-host recovery copy: `systemctl start
+absolutejs-evidence-witness-backup.service`, then confirm it uploaded.
+4. Still on the old configuration, keep a plaintext copy in tmpfs for the
+   cutover: `absolutejs-evidence-witness-backup-create
+/run/witness-cutover.tar`. It checks that the running image matches
+   `deployment.env`, so it must come before the next step.
+5. Install this release's files and helpers, including the cutover helper,
+   and set `EVIDENCE_WITNESS_IMAGE` in `deployment.env` to the 0.7.19 digest.
+   The running containers are unaffected until the restart below.
+6. Rehearse on this host: `absolutejs-evidence-witness-restore-verify
+/run/witness-cutover.tar` restores it into a throwaway PostgreSQL 19
+   volume and checks the registry with the new image.
+7. Stop only the witness container, so nothing writes and the runtime
+   secrets stay in place: `docker stop absolutejs-evidence-witness-witness-1`.
+8. `absolutejs-evidence-witness-postgres-cutover /run/witness-cutover.tar`.
+   It requires the witness stopped, the PostgreSQL 18 container running, and
+   no existing `postgres19-data` volume. It refuses a source with fewer
+   observations than that backup, and removes the new volume on any
+   mismatch.
+9. `systemctl restart absolutejs-evidence-witness`. Check `GET /ready`, and
+   that the registry and latest checkpoint equal step 2's. Run the PAAS live
+   quorum drill, then `shred --remove /run/witness-cutover.tar`.
+
+Roll back before the witness signs anything new on 19: stop the unit, restore
+the previous `compose.yml` and image digest, and start it. The PostgreSQL 18
+volume is exactly as it was. After a new checkpoint on 19, a rollback would
+make the witness forget it; reconcile instead (see
+[the migration plan](../../../docs/witness-postgresql-19.md)). Remove the
+`postgres-data` volume only after a week healthy on 19 and a verified backup
+from 19.
 
 ## Host installation
 
@@ -52,6 +92,8 @@ install -D -m 0755 absolutejs-evidence-witness-backup-create \
   /usr/local/sbin/absolutejs-evidence-witness-backup-create
 install -D -m 0755 absolutejs-evidence-witness-restore-verify \
   /usr/local/sbin/absolutejs-evidence-witness-restore-verify
+install -D -m 0755 absolutejs-evidence-witness-postgres-cutover \
+  /usr/local/sbin/absolutejs-evidence-witness-postgres-cutover
 install -D -m 0755 absolutejs-evidence-witness-backup-record \
   /usr/local/sbin/absolutejs-evidence-witness-backup-record
 install -D -m 0755 absolutejs-evidence-witness-backup-upload \

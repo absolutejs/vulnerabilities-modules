@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image="cgr.dev/chainguard/postgres@sha256:9cc085289d7ef0174f35f2ff1e514624c3305c4a26215d8e89e3e277e3377d03"
+image="cgr.dev/chainguard/postgres@sha256:a30f02b4f5377021cdc8c6a1f312d214afb51e90c63d1cd73c8462b33eaf3622"
 suffix="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$"
-container="absolutejs-witness-postgres18-${suffix}"
-volume="absolutejs-witness-postgres18-${suffix}"
+container="absolutejs-witness-postgres19-${suffix}"
+volume="absolutejs-witness-postgres19-${suffix}"
 
 cleanup() {
   docker rm --force "$container" >/dev/null 2>&1 || true
@@ -24,7 +24,7 @@ start_postgres() {
     --env POSTGRES_DB=witness_persistence_test \
     --env POSTGRES_USER=witness_test \
     --env POSTGRES_PASSWORD=synthetic-regression-only \
-    --env PGDATA=/var/lib/postgresql/18/docker --mount "type=volume,source=${volume},target=/var/lib/postgresql" \
+    --env PGDATA=/var/lib/postgresql/19/docker --mount "type=volume,source=${volume},target=/var/lib/postgresql" \
     "$image" >/dev/null
 
   for _ in {1..30}; do
@@ -45,6 +45,16 @@ start_postgres() {
 }
 
 start_postgres
+major="$({
+  docker exec "$container" psql \
+    --username witness_test \
+    --dbname witness_persistence_test \
+    --tuples-only \
+    --no-align \
+    --set ON_ERROR_STOP=1 \
+    --command "SELECT current_setting('server_version_num')::int / 10000;"
+} | tr -d '[:space:]')"
+test "$major" = "19"
 docker exec "$container" psql \
   --username witness_test \
   --dbname witness_persistence_test \

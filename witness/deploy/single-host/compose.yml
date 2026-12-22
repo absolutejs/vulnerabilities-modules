@@ -2,9 +2,9 @@ name: absolutejs-evidence-witness
 
 services:
   postgres:
-    image: cgr.dev/chainguard/postgres@sha256:9cc085289d7ef0174f35f2ff1e514624c3305c4a26215d8e89e3e277e3377d03
+    image: cgr.dev/chainguard/postgres@sha256:a30f02b4f5377021cdc8c6a1f312d214afb51e90c63d1cd73c8462b33eaf3622
     environment:
-      PGDATA: /var/lib/postgresql/18/docker
+      PGDATA: /var/lib/postgresql/19/docker
     pull_policy: never
     restart: unless-stopped
     env_file: ${WITNESS_RUNTIME_ENV_FILE:?runtime secret file is required}
@@ -23,7 +23,7 @@ services:
       - /run/postgresql:rw,nosuid,noexec,nodev,size=16m
       - /tmp:rw,nosuid,noexec,nodev,size=32m
     volumes:
-      - postgres-data:/var/lib/postgresql
+      - postgres19-data:/var/lib/postgresql
     networks:
       backend:
         ipv4_address: 172.30.81.2
@@ -111,5 +111,7 @@ networks:
       config:
         - subnet: 172.30.82.0/24
 volumes:
-  postgres-data:
+  # PostgreSQL 19 starts in its own volume. The PostgreSQL 18 volume
+  # (postgres-data) is left untouched for rollback; see the README.
+  postgres19-data:
   witness-secrets:

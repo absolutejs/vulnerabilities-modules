@@ -54,8 +54,8 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
 
-      - name: Verify PostgreSQL 18 persistent-volume restart
-        run: bash witness/tests/postgres18-persistence.sh
+      - name: Verify PostgreSQL 19 persistent-volume restart
+        run: bash witness/tests/postgres19-persistence.sh
 
       - name: Build the local scan target
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
@@ -87,6 +87,11 @@ jobs:
           EVIDENCE_WITNESS_TEST_IMAGE: local/absolutejs-vulnerabilities-witness:${{ github.sha }}
         run: sudo --preserve-env=PATH,EVIDENCE_WITNESS_TEST_IMAGE bash witness/tests/witness-backup-restore.sh
 
+      - name: Rehearse the PostgreSQL 18 to 19 cutover with real checkpoints
+        env:
+          EVIDENCE_WITNESS_TEST_IMAGE: local/absolutejs-vulnerabilities-witness:${{ github.sha }}
+        run: sudo --preserve-env=PATH,EVIDENCE_WITNESS_TEST_IMAGE bash witness/tests/witness-postgres19-cutover.sh
+
       - name: Prepare the evidence directory
         run: mkdir -p evidence
 
@@ -110,7 +115,7 @@ jobs:
       - name: Fail on high or critical PostgreSQL support-image vulnerabilities
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
-          image: cgr.dev/chainguard/postgres@sha256:9cc085289d7ef0174f35f2ff1e514624c3305c4a26215d8e89e3e277e3377d03
+          image: cgr.dev/chainguard/postgres@sha256:a30f02b4f5377021cdc8c6a1f312d214afb51e90c63d1cd73c8462b33eaf3622
           grype-version: v0.116.1
           fail-build: true
           output-format: json
@@ -148,8 +153,8 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
 
-      - name: Verify PostgreSQL 18 persistent-volume restart
-        run: bash witness/tests/postgres18-persistence.sh
+      - name: Verify PostgreSQL 19 persistent-volume restart
+        run: bash witness/tests/postgres19-persistence.sh
 
       - name: Build the local scan target
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
@@ -181,6 +186,11 @@ jobs:
           EVIDENCE_WITNESS_TEST_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
         run: sudo --preserve-env=PATH,EVIDENCE_WITNESS_TEST_IMAGE bash witness/tests/witness-backup-restore.sh
 
+      - name: Rehearse the PostgreSQL 18 to 19 cutover with real checkpoints
+        env:
+          EVIDENCE_WITNESS_TEST_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+        run: sudo --preserve-env=PATH,EVIDENCE_WITNESS_TEST_IMAGE bash witness/tests/witness-postgres19-cutover.sh
+
       - name: Verify encrypted dual-provider backup upload
         run: sudo --preserve-env=PATH bash witness/tests/witness-backup-upload.sh
 
@@ -210,7 +220,7 @@ jobs:
         id: postgres_scan
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
-          image: cgr.dev/chainguard/postgres@sha256:9cc085289d7ef0174f35f2ff1e514624c3305c4a26215d8e89e3e277e3377d03
+          image: cgr.dev/chainguard/postgres@sha256:a30f02b4f5377021cdc8c6a1f312d214afb51e90c63d1cd73c8462b33eaf3622
           grype-version: v0.116.1
           fail-build: true
           output-format: json

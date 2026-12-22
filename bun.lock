@@ -32,7 +32,7 @@
     },
     "witness": {
       "name": "@absolutejs/vulnerabilities-witness",
-      "version": "0.7.17",
+      "version": "0.7.18",
       "bin": {
         "absolute-vulnerability-witness": "dist/server.js",
         "absolute-vulnerability-witness-backup": "dist/backupCli.js",
@@ -53,7 +53,7 @@
     },
     "worker": {
       "name": "@absolutejs/vulnerabilities-worker",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
         "@absolutejs/queue": "^0.10.3",

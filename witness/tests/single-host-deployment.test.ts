@@ -120,11 +120,12 @@ describe("single-host witness deployment", () => {
     expect(postgresService).not.toContain("ports:");
   });
 
-  test("uses the PostgreSQL 18 persistent-volume layout", () => {
-    expect(postgresService).toContain("postgres-data:/var/lib/postgresql");
-    expect(postgresService).not.toContain(
-      "postgres-data:/var/lib/postgresql/data",
-    );
+  test("uses the PostgreSQL 19 layout in its own volume", () => {
+    expect(postgresService).toContain("PGDATA: /var/lib/postgresql/19/docker");
+    expect(postgresService).toContain("postgres19-data:/var/lib/postgresql");
+    expect(postgresService).not.toContain("/var/lib/postgresql/data");
+    // The PostgreSQL 18 volume stays untouched for rollback.
+    expect(postgresService).not.toContain(" postgres-data:");
   });
 
   test("denies every non-database connection from the service network", () => {
