@@ -61,7 +61,7 @@ ready() {
 	local container=$1
 	for _ in {1..60}; do
 		if docker exec "${container}" sh -ceu \
-			'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
+			'PGPASSWORD="$POSTGRES_PASSWORD" exec psql --host 127.0.0.1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
 			>/dev/null 2>&1; then
 			return
 		fi

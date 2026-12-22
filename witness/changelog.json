@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "absolutejs-evidence-witness-postgres-cutover and absolutejs-evidence-witness-restore-verify wait for the final PostgreSQL server by connecting over TCP. On a fresh volume the image first runs a socket-only server to initialize and stops it; a socket check could pass against that one and the next command failed in the gap, which stopped a real cutover on a slower host (safely: nothing was changed)."
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.7.21"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Support Secrets 0.13 with Agency 0.9."
 				}
 			],

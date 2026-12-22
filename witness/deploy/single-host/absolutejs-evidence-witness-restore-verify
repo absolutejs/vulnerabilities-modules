@@ -141,16 +141,19 @@ docker run --detach --name "${postgres_container}" --pull never \
 	--env PGDATA="${pgdata}" --mount "type=volume,source=${volume},target=/var/lib/postgresql" \
 	"${postgres_image}" >/dev/null
 
-for _ in {1..30}; do
+# Ready means the final server answers over TCP. On a fresh volume the image
+# first runs a socket-only server for initialization and stops it; a socket
+# check can pass against that one and the next command lands in the gap.
+for _ in {1..60}; do
 	if docker exec "${postgres_container}" sh -ceu \
-		'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
+		'PGPASSWORD="$POSTGRES_PASSWORD" exec psql --host 127.0.0.1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
 		>/dev/null 2>&1; then
 		break
 	fi
 	sleep 1
 done
 docker exec "${postgres_container}" sh -ceu \
-	'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
+	'PGPASSWORD="$POSTGRES_PASSWORD" exec psql --host 127.0.0.1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
 	>/dev/null
 server_major=$(docker exec "${postgres_container}" sh -ceu \
 	'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT current_setting('\''server_version_num'\'')::int / 10000;"')

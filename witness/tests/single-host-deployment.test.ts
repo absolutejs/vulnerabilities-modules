@@ -37,6 +37,12 @@ const runtimeCleanup = await Bun.file(
 const backupCreate = await Bun.file(
   new URL("deploy/single-host/absolutejs-evidence-witness-backup-create", root),
 ).text();
+const postgresCutover = await Bun.file(
+  new URL(
+    "deploy/single-host/absolutejs-evidence-witness-postgres-cutover",
+    root,
+  ),
+).text();
 const restoreVerify = await Bun.file(
   new URL(
     "deploy/single-host/absolutejs-evidence-witness-restore-verify",
@@ -118,6 +124,17 @@ describe("single-host witness deployment", () => {
       /witness-secrets-init:[\s\S]*?cap_add:[\s\S]*?- CHOWN\n\s+- FOWNER/u,
     );
     expect(postgresService).not.toContain("ports:");
+  });
+
+  test("waits for the final PostgreSQL server, not the one that initializes a fresh volume", () => {
+    // The initializing server listens on the socket only and stops again;
+    // a socket check passes against it and the next command hits the gap.
+    for (const helper of [restoreVerify, postgresCutover]) {
+      expect(helper).toContain(
+        'PGPASSWORD="$POSTGRES_PASSWORD" exec psql --host 127.0.0.1',
+      );
+    }
+    expect(postgresCutover).toContain("target PostgreSQL did not become ready");
   });
 
   test("uses the PostgreSQL 19 layout in its own volume", () => {
