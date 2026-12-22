@@ -164,12 +164,24 @@ docker run --detach --name "${target_container}" --pull never \
 	--env PGDATA="${target_pgdata}" \
 	--mount "type=volume,source=${target_volume},target=/var/lib/postgresql" \
 	"${target_image}" >/dev/null
+# Ready means the final server answers over TCP. On a fresh volume the image
+# first runs a socket-only server for initialization and stops it; a socket
+# check can pass against that one and the next command lands in the gap.
+target_ready=0
 for _ in {1..60}; do
-	if query "${target_container}" "SELECT 1;" >/dev/null 2>&1; then
+	if docker exec "${target_container}" sh -ceu \
+		'PGPASSWORD="$POSTGRES_PASSWORD" exec psql --host 127.0.0.1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
+		>/dev/null 2>&1; then
+		target_ready=1
 		break
 	fi
 	sleep 1
 done
+if [[ ${target_ready} != 1 ]]; then
+	echo "target PostgreSQL did not become ready" >&2
+	docker logs --tail 20 "${target_container}" >&2 || true
+	exit 1
+fi
 server_major=$(query "${target_container}" "${major_sql}")
 if [[ ${server_major} != "${target_major}" ]]; then
 	echo "target PostgreSQL ${server_major} does not match its data directory (${target_major})" >&2

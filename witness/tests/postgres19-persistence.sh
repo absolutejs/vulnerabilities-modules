@@ -27,8 +27,11 @@ start_postgres() {
     --env PGDATA=/var/lib/postgresql/19/docker --mount "type=volume,source=${volume},target=/var/lib/postgresql" \
     "$image" >/dev/null
 
+  # Ready means the final server answers over TCP: the socket-only server
+  # that initializes a fresh volume stops again right after.
   for _ in {1..30}; do
-    if docker exec "$container" psql \
+    if docker exec --env PGPASSWORD=synthetic-regression-only "$container" psql \
+      --host 127.0.0.1 \
       --username witness_test \
       --dbname witness_persistence_test \
       --tuples-only \
