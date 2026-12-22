@@ -5,6 +5,7 @@ import {
   createEvidenceWitnessHttpHandler,
   createEvidenceWitnessService,
   parseEvidenceWitnessSigningState,
+  type EvidenceWitnessMaintenanceOutcome,
 } from "./index";
 import {
   createPostgresEvidenceWitnessStore,
@@ -85,8 +86,10 @@ const service = createEvidenceWitnessService({
     await secrets.put(signingStateName, encoded);
   },
 });
+let lastMaintenance: EvidenceWitnessMaintenanceOutcome | null = null;
 const handler = createEvidenceWitnessHttpHandler({
   authenticate: async (token) => subjectsByToken.get(token) ?? null,
+  maintenance: () => lastMaintenance,
   service,
 });
 const port = Number(process.env.PORT ?? "3000");
@@ -112,11 +115,19 @@ const maintenanceIntervalMs = positiveInteger(
   3_600_000,
 );
 const maintain = () =>
-  service
-    .maintain({ maxKeyAgeMs })
-    .catch((error) =>
-      console.error("Evidence witness key maintenance failed", error),
-    );
+  service.maintain({ maxKeyAgeMs }).then(
+    () => {
+      lastMaintenance = { at: new Date().toISOString(), ok: true };
+    },
+    (error: unknown) => {
+      lastMaintenance = {
+        at: new Date().toISOString(),
+        error: error instanceof Error ? error.message : String(error),
+        ok: false,
+      };
+      console.error("Evidence witness key maintenance failed", error);
+    },
+  );
 const maintenanceTimer = setInterval(
   () => void maintain(),
   maintenanceIntervalMs,

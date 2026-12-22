@@ -19,6 +19,10 @@ import {
   type VexDecisionStore,
   type VexFindingApplicationStore,
 } from "@absolutejs/vulnerabilities";
+import {
+  recordVulnerabilityCall,
+  watchVulnerabilityCalls,
+} from "@absolutejs/vulnerabilities/health";
 import type { FeedLeaseStore } from "@absolutejs/vulnerabilities-postgres";
 import {
   correlateVulnerabilityIntelligenceInventory,
@@ -345,9 +349,59 @@ const validateInventorySnapshot = (
   return snapshot;
 };
 
+/* Health: the worker's own stores are recorded under `vulnerability_worker`
+ * (the feed snapshot stores and sync history are recorded by syncFeed). */
+const watched = <Store extends object>(store: Store, name: string) =>
+  watchVulnerabilityCalls("worker", store, { prefix: `${name}.` });
+
+const watchWorkerStores = (
+  input: VulnerabilityIntelligenceWorkerOptions,
+): VulnerabilityIntelligenceWorkerOptions => ({
+  ...input,
+  leases: watched(input.leases, "leases"),
+  ...(input.findings && { findings: watched(input.findings, "findings") }),
+  ...(input.inventoryProvider && {
+    inventoryProvider: watched(input.inventoryProvider, "inventory"),
+  }),
+  ...(input.observations && {
+    observations: watched(input.observations, "observations"),
+  }),
+  ...(input.riskAssessments && {
+    riskAssessments: watched(input.riskAssessments, "risk"),
+  }),
+  ...(input.remediationDeployments && {
+    remediationDeployments: watched(
+      input.remediationDeployments,
+      "remediationDeployments",
+    ),
+  }),
+  ...(input.remediationExecutions && {
+    remediationExecutions: watched(
+      input.remediationExecutions,
+      "remediationExecutions",
+    ),
+  }),
+  ...(input.remediationPlans && {
+    remediationPlans: watched(input.remediationPlans, "remediationPlans"),
+  }),
+  ...(input.remediationVerifications && {
+    remediationVerifications: watched(
+      input.remediationVerifications,
+      "remediationVerifications",
+    ),
+  }),
+  ...(input.vexApplications && {
+    vexApplications: watched(input.vexApplications, "vexApplications"),
+  }),
+  ...(input.vexDecisions && {
+    vexDecisions: watched(input.vexDecisions, "vexDecisions"),
+  }),
+});
+
 export const createVulnerabilityIntelligenceWorker = (
-  options: VulnerabilityIntelligenceWorkerOptions,
+  input: VulnerabilityIntelligenceWorkerOptions,
 ) => {
+  const options = watchWorkerStores(input);
   const clock = options.clock ?? (() => new Date());
   const intervalMs = positiveInteger(
     options.intervalMs ?? DEFAULT_INTERVAL_MS,
@@ -572,9 +626,16 @@ export const createVulnerabilityIntelligenceWorker = (
     )
       return;
     try {
+      const snapshot = <T>(
+        store: FeedSnapshotStore<T>,
+        adapter: FeedAdapter<T>,
+      ) =>
+        recordVulnerabilityCall("store", adapter.descriptor.id, () =>
+          store.load(adapter.descriptor.id),
+        );
       const [epss, kev] = await Promise.all([
-        options.stores.epss.load(options.adapters.epss.descriptor.id),
-        options.stores.kev.load(options.adapters.kev.descriptor.id),
+        snapshot(options.stores.epss, options.adapters.epss),
+        snapshot(options.stores.kev, options.adapters.kev),
       ]);
       if (!epss || !kev)
         throw new Error("Vulnerability risk snapshots are unavailable");

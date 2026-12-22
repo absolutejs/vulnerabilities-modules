@@ -10,6 +10,11 @@ import {
   type VexDecision,
   type VexFindingApplication,
 } from "@absolutejs/vulnerabilities";
+import {
+  clearVulnerabilityHealthLog,
+  createVulnerabilityHealthChecks,
+  vulnerabilityHealthEvents,
+} from "@absolutejs/vulnerabilities/health";
 import type { EpssScore } from "@absolutejs/vulnerabilities-epss";
 import type { KevEntry } from "@absolutejs/vulnerabilities-kev";
 import type { FeedLeaseRequest } from "@absolutejs/vulnerabilities-postgres";
@@ -456,5 +461,40 @@ describe("vulnerability intelligence worker", () => {
     expect(events.indexOf("vulnerability.vex.reconciled")).toBeLessThan(
       events.indexOf("vulnerability.risk.assessed"),
     );
+  });
+});
+
+describe("worker health recording", () => {
+  test("the worker's own stores are judged by vulnerability_worker", async () => {
+    clearVulnerabilityHealthLog();
+    const owned = leases();
+    const worker = createVulnerabilityIntelligenceWorker({
+      adapters: adapters(),
+      history: history().store,
+      inventoryProvider: {
+        load: async () => {
+          throw Object.assign(new Error("connect ECONNREFUSED"), {
+            code: "ECONNREFUSED",
+          });
+        },
+      },
+      leases: owned,
+      retries: 0,
+      stores: createVulnerabilityIntelligenceMemoryStores(),
+      workerId: "worker-1",
+      clock: () => new Date(timestamp),
+    });
+    for (let run = 0; run < 3; run += 1) await worker.runOnce();
+    const keys = vulnerabilityHealthEvents("worker").map(
+      (event) => `${event.key}:${event.ok ? "ok" : event.kind}`,
+    );
+    expect(keys).toContain("leases.acquire:ok");
+    expect(keys).toContain("inventory.load:down");
+    const check = createVulnerabilityHealthChecks({ graceMs: 0 }).find(
+      (entry) => entry.name === "vulnerability_worker",
+    );
+    const result = await check?.check();
+    expect(result?.status).toBe("fail");
+    expect(result?.observed?.failing).toEqual(["inventory.load"]);
   });
 });

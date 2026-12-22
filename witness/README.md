@@ -9,13 +9,23 @@ issuing an Ed25519 checkpoint receipt. Durable stores reject a lower log size
 as rollback and reject two different heads observed for the same authenticated
 subject and log size as equivocation.
 
-The HTTP service has three routes:
+The HTTP service has these routes:
 
 - `POST /v1/checkpoints` authenticates a bearer token, verifies the submitted
   transparency log, and returns `{ checkpoint, registry }`.
 - `GET /v1/keys` publishes the witness key registry and cross-signed rotation
   chain.
-- `GET /health` returns service liveness.
+- `GET /v1/status` returns the authenticated subject's latest checkpoint.
+- `GET /health` returns service liveness: the process answers.
+- `GET /ready` says whether the witness can work. Its signing state must load
+  and its store must answer, each within 5 seconds; otherwise it answers 503
+  and names the failing part and its kind (`down`, `timeout`, `credentials`,
+  ...). A failed key rotation shows as the `key_maintenance` warning, because
+  signing continues on the current key.
+
+When the witness's own database or secrets fail, it answers
+`503 { "error": "unavailable" }` instead of `400 invalid_request`, so clients
+retry instead of treating their request as wrong.
 
 ```ts
 import {
