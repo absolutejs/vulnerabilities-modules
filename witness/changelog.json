@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Support Secrets 0.13 with Agency 0.9."
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.7.20"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "absolutejs-evidence-witness-postgres-cutover copies the database from the running PostgreSQL 18 into the fresh PostgreSQL 19 volume. It refuses while the witness can write, when the target volume exists, or when the source holds fewer observations than the verified backup, and it removes the new volume unless every observation matches. CI rehearses the whole cutover with real signed checkpoints."
 				},
