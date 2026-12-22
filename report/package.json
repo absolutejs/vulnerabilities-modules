@@ -42,11 +42,12 @@
   ],
   "scripts": {
     "format": "prettier --write \"./**/*.{ts,json,md}\"",
+    "format:check": "prettier --check \"./**/*.{ts,json,md}\"",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "build": "rm -rf dist && bun build src/index.ts src/manifest.ts --outdir dist --target=bun --external @absolutejs/manifest --external @absolutejs/vulnerabilities --external '@absolutejs/vulnerabilities/*' --external typebox --external 'typebox/*' && tsc -p tsconfig.build.json && absolute-manifest emit",
     "verify-package": "absolute-manifest verify-package",
-    "check:package": "bun run format && bun run typecheck && bun run test && bun run verify-package && bun run build",
+    "check:package": "bun run format:check && bun run typecheck && bun run test && bun run verify-package && bun run build",
     "prepublishOnly": "bun run check:package"
   },
   "keywords": [

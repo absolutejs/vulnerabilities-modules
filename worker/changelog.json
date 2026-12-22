@@ -6,6 +6,23 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Health: the worker's own stores (feed leases, inventory, findings, observations, risk, remediation, VEX) record under vulnerability_worker, and the risk pass's direct snapshot reads under vulnerability_feed_store; nothing recorded them before",
+					"symbols": [
+						"createVulnerabilityIntelligenceWorker"
+					]
+				},
+				{
+					"kind": "changed",
+					"summary": "Peer @absolutejs/vulnerabilities >=0.17.12 <0.18.0, for the vulnerability_worker check"
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Depends on @absolutejs/vulnerabilities-postgres 0.10.0, so an app installs one copy",
 					"symbols": [
 						"createPostgresVulnerabilityIntelligencePersistence",

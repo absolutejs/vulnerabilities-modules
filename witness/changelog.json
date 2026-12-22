@@ -6,6 +6,29 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "A failure of the witness's own database or secrets answers 503 unavailable, not 400 invalid_request, on every route",
+					"symbols": [
+						"createEvidenceWitnessHttpHandler"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "GET /ready and the service's readiness(): the signing state loads and the store answers, each within 5 seconds, or 503 naming the failing part and its kind; a failed key rotation shows as the key_maintenance warning",
+					"symbols": [
+						"createEvidenceWitnessHttpHandler",
+						"createEvidenceWitnessService",
+						"EvidenceWitnessMaintenanceOutcome",
+						"EvidenceWitnessReadinessPart"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.7.18"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "Accepts Secrets 0.12 (range >=0.11.0 <0.13.0), so an app on Secrets 0.12 installs one copy. The witness uses only encryptedFileAdapter from @absolutejs/secrets/broker, which 0.12 leaves unchanged."
 				}
 			],

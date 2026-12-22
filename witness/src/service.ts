@@ -1,4 +1,8 @@
 import {
+  vulnerabilityFailureKind,
+  type VulnerabilityFailureKind,
+} from "@absolutejs/vulnerabilities/health";
+import {
   verifyEvidenceKeyTransparencyLog,
   type EvidenceKeyTransparencyLog,
 } from "@absolutejs/vulnerabilities/evidence-transparency";
@@ -93,6 +97,37 @@ export const parseEvidenceWitnessBackupVerification = (
       "Evidence witness backup verification time",
     ),
   };
+};
+
+/** One part of the witness's readiness: answered, or the kind of failure. */
+export type EvidenceWitnessReadinessPart =
+  | { ok: true }
+  | { kind: VulnerabilityFailureKind; message: string; ok: false };
+
+/* The readiness read asks the store for a subject no client can hold, so it
+ * touches the database without reading anyone's data. */
+const READINESS_SUBJECT = "readiness:probe";
+const READINESS_TIMEOUT_MS = 5_000;
+
+const answered = async (
+  work: () => Promise<unknown>,
+): Promise<EvidenceWitnessReadinessPart> => {
+  const deadline = AbortSignal.timeout(READINESS_TIMEOUT_MS);
+  try {
+    await new Promise((resolve, reject) => {
+      deadline.addEventListener("abort", () => reject(deadline.reason), {
+        once: true,
+      });
+      work().then(resolve, reject);
+    });
+    return { ok: true };
+  } catch (error) {
+    return {
+      kind: vulnerabilityFailureKind(error),
+      message: error instanceof Error ? error.message : String(error),
+      ok: false,
+    };
+  }
 };
 
 export const createEvidenceWitnessService = (options: {
@@ -207,5 +242,12 @@ export const createEvidenceWitnessService = (options: {
     return queued;
   };
 
-  return { checkpoint, maintain, registry, rotate, status };
+  /** Whether the witness can sign and record: its signing state loads and
+   *  its store answers, each within 5 seconds. */
+  const readiness = async () => ({
+    signingState: await answered(refresh),
+    store: await answered(() => options.store.latest(READINESS_SUBJECT)),
+  });
+
+  return { checkpoint, maintain, readiness, registry, rotate, status };
 };

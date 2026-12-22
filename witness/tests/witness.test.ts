@@ -21,6 +21,7 @@ import {
   evidenceWitnessKeyRegistryFrom,
   rotateEvidenceWitnessSigningState,
   verifyEvidenceWitnessKeyRegistry,
+  type EvidenceWitnessStore,
 } from "../src";
 
 const serviceFixture = () => {
@@ -216,5 +217,79 @@ describe("evidence witness service", () => {
     expect(statusPayload.backup.verifiedAt).toBe("2026-07-19T01:02:00Z");
     expect(statusPayload.latestCheckpoint.logHead).toBe(log.head);
     expect((await accepted.json()).checkpoint.logHead).toBe(log.head);
+  });
+});
+
+describe("evidence witness readiness", () => {
+  const setup = (store: EvidenceWitnessStore) => {
+    const signingState = createEvidenceWitnessSigningState(
+      "2026-07-19T00:00:00Z",
+    );
+    const encoded = encodeEvidenceWitnessSigningState(signingState);
+    const service = createEvidenceWitnessService({
+      loadSigningState: async () => encoded,
+      origin: "https://witness.example",
+      signingState,
+      store,
+      storeSigningState: async () => {},
+    });
+    return createEvidenceWitnessHttpHandler({
+      authenticate: async (token) =>
+        token === "valid-token" ? "paas-production" : null,
+      maintenance: () => ({
+        at: "2026-12-22T00:00:00.000Z",
+        error: "secret store is read-only",
+        ok: false,
+      }),
+      service,
+    });
+  };
+  const down = () =>
+    Promise.reject(
+      Object.assign(new Error("connect ECONNREFUSED 10.0.0.2:5432"), {
+        code: "ECONNREFUSED",
+      }),
+    );
+
+  test("ready when its signing state and store answer; key maintenance only warns", async () => {
+    const response = await setup(createMemoryEvidenceWitnessStore())(
+      new Request("https://witness.example/ready"),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      failing: [],
+      status: "ready",
+      warnings: ["key_maintenance"],
+    });
+  });
+
+  test("a database that's down: /ready fails and a checkpoint answers 503, not invalid_request", async () => {
+    const handler = setup({ latest: down, observe: down });
+    const ready = await handler(new Request("https://witness.example/ready"));
+    expect(ready.status).toBe(503);
+    expect(await ready.json()).toMatchObject({
+      failing: ["store"],
+      parts: { store: { kind: "down", ok: false } },
+    });
+    const evidence = createEvidenceSigningIdentity();
+    const log = createEvidenceKeyTransparencyLog({ identity: evidence });
+    const checkpoint = await handler(
+      new Request("https://witness.example/v1/checkpoints", {
+        body: JSON.stringify({
+          contract: EVIDENCE_WITNESS_REQUEST_CONTRACT,
+          log,
+        }),
+        headers: { authorization: "Bearer valid-token" },
+        method: "POST",
+      }),
+    );
+    expect(checkpoint.status).toBe(503);
+    expect(await checkpoint.json()).toEqual({ error: "unavailable" });
+    const status = await handler(
+      new Request("https://witness.example/v1/status", {
+        headers: { authorization: "Bearer valid-token" },
+      }),
+    );
+    expect(status.status).toBe(503);
   });
 });

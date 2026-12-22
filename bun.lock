@@ -40,7 +40,7 @@
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
         "@absolutejs/secrets": ">=0.11.0 <0.13.0",
-        "@absolutejs/vulnerabilities": "^0.17.6",
+        "@absolutejs/vulnerabilities": "^0.17.12",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
@@ -65,7 +65,7 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/vulnerabilities": "0.17.6",
+        "@absolutejs/vulnerabilities": "0.17.12",
         "@absolutejs/vulnerabilities-postgres": "0.10.0",
         "@types/bun": "1.3.14",
         "drizzle-orm": "1.0.0-rc.6",
@@ -73,7 +73,7 @@
         "typescript": "5.9.3",
       },
       "peerDependencies": {
-        "@absolutejs/vulnerabilities": ">=0.14.0 <0.18.0",
+        "@absolutejs/vulnerabilities": ">=0.17.12 <0.18.0",
         "@absolutejs/vulnerabilities-postgres": ">=0.10.0 <0.11.0",
       },
     },
@@ -150,5 +150,9 @@
     "@absolutejs/attest/@absolutejs/manifest": ["@absolutejs/manifest@0.8.0", "", { "peerDependencies": { "@sinclair/typebox": ">=0.34.0 <0.35.0" }, "bin": { "absolute-manifest": "dist/cli.js" } }, "sha512-kV5BFe/jxXrZa2TVkmpqpIBe+6oZkfSd9GEvyHIBMXgk6k2ohlQPKLu4PSFehZE9fWC6VZMh/WvH6GVbxRsWjA=="],
 
     "@absolutejs/queue/@absolutejs/telemetry": ["@absolutejs/telemetry@0.4.0", "", { "dependencies": { "@absolutejs/handoff": "^0.1.1" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["drizzle-orm"] }, "sha512-Z4yc3h278/4Nhw/02ruDa9dZW7MOvBsjFj5Homdo9mU9NwElqxqyftrZi9fHQmdyvCxxIDEZSwy4EWF0wq18EQ=="],
+
+    "@absolutejs/vulnerabilities-witness/@absolutejs/vulnerabilities": ["@absolutejs/vulnerabilities@0.17.12", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@renovatebot/pep440": "5.0.0", "packageurl-js": "2.0.1", "semver": "7.8.5", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0" }, "optionalPeers": ["@absolutejs/health"], "bin": { "absolute-vulnerability-evidence": "dist/evidence-cli.js" } }, "sha512-nDiBsZUm82bt49B4fddDXcOV2B2RaEIJSS+DeRIq7cGPE1GtzA7JXsLfbiYv1GSTb19W3nyVGA2Wl53dU8claA=="],
+
+    "@absolutejs/vulnerabilities-worker/@absolutejs/vulnerabilities": ["@absolutejs/vulnerabilities@0.17.12", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@renovatebot/pep440": "5.0.0", "packageurl-js": "2.0.1", "semver": "7.8.5", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0" }, "optionalPeers": ["@absolutejs/health"], "bin": { "absolute-vulnerability-evidence": "dist/evidence-cli.js" } }, "sha512-nDiBsZUm82bt49B4fddDXcOV2B2RaEIJSS+DeRIq7cGPE1GtzA7JXsLfbiYv1GSTb19W3nyVGA2Wl53dU8claA=="],
   }
 }
