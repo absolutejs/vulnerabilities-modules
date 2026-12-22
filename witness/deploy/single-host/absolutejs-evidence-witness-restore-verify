@@ -110,6 +110,16 @@ if [[ $(printf '%s\n' "${postgres_image_lines}" | grep -c '^') != 1 || -z ${post
 	exit 1
 fi
 postgres_image=${postgres_image_lines#    image: }
+# The data directory names the PostgreSQL major it belongs to; the server must
+# be that major, so a backup is never verified against the wrong one.
+pgdata_lines=$(grep -E '^      PGDATA: /var/lib/postgresql/[0-9]+/docker$' "${compose_file}" || true)
+if [[ $(printf '%s\n' "${pgdata_lines}" | grep -c '^') != 1 || -z ${pgdata_lines} ]]; then
+	echo "witness PostgreSQL data directory is missing or duplicated" >&2
+	exit 1
+fi
+pgdata=${pgdata_lines#      PGDATA: }
+postgres_major=${pgdata#/var/lib/postgresql/}
+postgres_major=${postgres_major%/docker}
 case "${runtime_file}" in
 	/run/*) ;;
 	*)
@@ -128,7 +138,7 @@ docker volume create "${volume}" >/dev/null
 docker run --detach --name "${postgres_container}" --pull never \
 	--network "${network}" --network-alias postgres \
 	--env-file "${runtime_file}" \
-	--env PGDATA=/var/lib/postgresql/18/docker --mount "type=volume,source=${volume},target=/var/lib/postgresql" \
+	--env PGDATA="${pgdata}" --mount "type=volume,source=${volume},target=/var/lib/postgresql" \
 	"${postgres_image}" >/dev/null
 
 for _ in {1..30}; do
@@ -142,6 +152,12 @@ done
 docker exec "${postgres_container}" sh -ceu \
 	'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT 1;"' \
 	>/dev/null
+server_major=$(docker exec "${postgres_container}" sh -ceu \
+	'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "SELECT current_setting('\''server_version_num'\'')::int / 10000;"')
+if [[ ${server_major} != "${postgres_major}" ]]; then
+	echo "witness PostgreSQL server ${server_major} does not match its data directory (${postgres_major})" >&2
+	exit 1
+fi
 docker exec --interactive "${postgres_container}" sh -ceu \
 	'exec pg_restore --no-owner --no-privileges --exit-on-error --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' \
 	<"${staging}/database.dump"

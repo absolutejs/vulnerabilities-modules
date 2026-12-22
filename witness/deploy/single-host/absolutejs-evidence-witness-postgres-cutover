@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# Move the witness database to the PostgreSQL major named by compose.yml, into
+# a fresh volume, leaving the previous volume untouched for rollback.
+#
+# Run with the witness container stopped and its PostgreSQL container still
+# running (see the README), after a verified backup of that same database.
+# It refuses to finish unless the restored observations match the source
+# exactly, and removes the new volume when anything fails.
+set -euo pipefail
+
+if [[ $(id -u) != 0 ]]; then
+	echo "witness PostgreSQL cutover must run as root" >&2
+	exit 1
+fi
+
+archive=${1:?verified runtime backup archive path is required}
+case "${archive}" in
+	/run/*) ;;
+	*)
+		echo "witness decrypted backup archive must remain below /run" >&2
+		exit 1
+		;;
+esac
+if [[ -L ${archive} || ! -f ${archive} || $(stat -c %U:%G:%a "${archive}") != root:root:600 ]]; then
+	echo "witness decrypted backup archive mode is unsafe" >&2
+	exit 1
+fi
+
+deployment_environment=${EVIDENCE_WITNESS_DEPLOYMENT_ENVIRONMENT:-/etc/absolutejs/evidence-witness/deployment.env}
+compose_file=${EVIDENCE_WITNESS_COMPOSE_FILE:-/opt/absolutejs/evidence-witness/compose.yml}
+witness_container=${EVIDENCE_WITNESS_CONTAINER:-absolutejs-evidence-witness-witness-1}
+source_container=${EVIDENCE_WITNESS_SOURCE_POSTGRES_CONTAINER:-absolutejs-evidence-witness-postgres-1}
+target_volume=${EVIDENCE_WITNESS_TARGET_VOLUME:-absolutejs-evidence-witness_postgres19-data}
+target_container="absolutejs-witness-cutover-postgres-${RANDOM}-$$"
+staging=$(mktemp -d /run/absolutejs-evidence-witness-cutover.XXXXXX)
+created_volume=0
+completed=0
+
+cleanup() {
+	docker rm --force "${target_container}" >/dev/null 2>&1 || true
+	if [[ ${created_volume} == 1 && ${completed} != 1 ]]; then
+		docker volume rm "${target_volume}" >/dev/null 2>&1 || true
+	fi
+	if [[ -f ${staging}/database.dump ]]; then
+		shred --remove "${staging}/database.dump" 2>/dev/null || true
+	fi
+	rm -rf "${staging}"
+}
+trap cleanup EXIT HUP INT TERM
+chmod 0700 "${staging}"
+
+# The last verified backup: its row count is the floor the source must meet.
+tar --extract --file "${archive}" --directory "${staging}" \
+	--no-same-owner --no-same-permissions manifest
+read_manifest() {
+	local name=$1
+	local count
+	local value
+	count=$(grep -c "^${name}=" "${staging}/manifest")
+	if [[ ${count} != 1 ]]; then
+		echo "witness backup manifest ${name} is missing or duplicated" >&2
+		exit 1
+	fi
+	value=$(grep "^${name}=" "${staging}/manifest")
+	printf '%s' "${value#*=}"
+}
+if [[ $(read_manifest contract) != absolutejs.vulnerability-evidence-witness-backup/v1 ]]; then
+	echo "witness backup contract is unsupported" >&2
+	exit 1
+fi
+backup_rows=$(read_manifest database_rows)
+if [[ ! ${backup_rows} =~ ^[0-9]+$ ]]; then
+	echo "witness backup database row count is invalid" >&2
+	exit 1
+fi
+
+read_setting() {
+	local name=$1
+	local count
+	local value
+	count=$(grep -c "^${name}=" "${deployment_environment}")
+	if [[ ${count} != 1 ]]; then
+		echo "witness deployment ${name} setting is missing or duplicated" >&2
+		exit 1
+	fi
+	value=$(grep "^${name}=" "${deployment_environment}")
+	printf '%s' "${value#*=}"
+}
+runtime_file=$(read_setting WITNESS_RUNTIME_ENV_FILE)
+case "${runtime_file}" in
+	/run/*) ;;
+	*)
+		echo "witness runtime environment must remain below /run" >&2
+		exit 1
+		;;
+esac
+if [[ $(stat -c %U:%G:%a "${runtime_file}") != root:root:600 ]]; then
+	echo "witness runtime environment mode is unsafe" >&2
+	exit 1
+fi
+
+postgres_image_lines=$(grep -E '^    image: (cgr[.]dev/chainguard/)?postgres@sha256:[a-f0-9]{64}$' "${compose_file}" || true)
+if [[ $(printf '%s\n' "${postgres_image_lines}" | grep -c '^') != 1 || -z ${postgres_image_lines} ]]; then
+	echo "witness PostgreSQL image is missing or duplicated" >&2
+	exit 1
+fi
+target_image=${postgres_image_lines#    image: }
+pgdata_lines=$(grep -E '^      PGDATA: /var/lib/postgresql/[0-9]+/docker$' "${compose_file}" || true)
+if [[ $(printf '%s\n' "${pgdata_lines}" | grep -c '^') != 1 || -z ${pgdata_lines} ]]; then
+	echo "witness PostgreSQL data directory is missing or duplicated" >&2
+	exit 1
+fi
+target_pgdata=${pgdata_lines#      PGDATA: }
+target_major=${target_pgdata#/var/lib/postgresql/}
+target_major=${target_major%/docker}
+
+# Nothing may write while the database is copied.
+if [[ $(docker inspect --format '{{.State.Running}}' "${witness_container}") != false ]]; then
+	echo "stop the witness container before the cutover (docker stop ${witness_container})" >&2
+	exit 1
+fi
+if [[ $(docker inspect --format '{{.State.Running}}' "${source_container}") != true ]]; then
+	echo "the source PostgreSQL container must be running" >&2
+	exit 1
+fi
+if docker volume inspect "${target_volume}" >/dev/null 2>&1; then
+	echo "target volume ${target_volume} already exists: the cutover only fills a fresh volume" >&2
+	exit 1
+fi
+docker image inspect "${target_image}" >/dev/null
+
+query() {
+	local container=$1
+	local sql=$2
+	docker exec "${container}" sh -ceu \
+		'exec psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "$1"' \
+		sh "${sql}"
+}
+major_sql="SELECT current_setting('server_version_num')::int / 10000;"
+# Every column of every observation, in a fixed order and a time-zone-free form.
+fingerprint_sql="SELECT count(*) || ' ' || coalesce(md5(string_agg(subject || '|' || log_size || '|' || log_head || '|' || extract(epoch FROM observed_at) || '|' || receipt::text || '|' || witness_key_id, E'\\n' ORDER BY subject, log_size)), 'empty') FROM absolute_vulnerability_evidence_witness_observations;"
+
+source_major=$(query "${source_container}" "${major_sql}")
+if [[ ! ${source_major} =~ ^[0-9]+$ || ${source_major} -ge ${target_major} ]]; then
+	echo "source PostgreSQL ${source_major} is not older than the target ${target_major}" >&2
+	exit 1
+fi
+source_fingerprint=$(query "${source_container}" "${fingerprint_sql}")
+source_rows=${source_fingerprint%% *}
+if [[ ! ${source_rows} =~ ^[0-9]+$ || ${source_rows} -lt ${backup_rows} ]]; then
+	echo "the source holds ${source_rows} observations, fewer than the verified backup's ${backup_rows}: wrong database or lost data" >&2
+	exit 1
+fi
+
+docker exec "${source_container}" sh -ceu \
+	'exec pg_dump --format=custom --no-owner --no-privileges --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' \
+	>"${staging}/database.dump"
+chmod 0600 "${staging}/database.dump"
+
+docker volume create "${target_volume}" >/dev/null
+created_volume=1
+docker run --detach --name "${target_container}" --pull never \
+	--network none --env-file "${runtime_file}" \
+	--env PGDATA="${target_pgdata}" \
+	--mount "type=volume,source=${target_volume},target=/var/lib/postgresql" \
+	"${target_image}" >/dev/null
+for _ in {1..60}; do
+	if query "${target_container}" "SELECT 1;" >/dev/null 2>&1; then
+		break
+	fi
+	sleep 1
+done
+server_major=$(query "${target_container}" "${major_sql}")
+if [[ ${server_major} != "${target_major}" ]]; then
+	echo "target PostgreSQL ${server_major} does not match its data directory (${target_major})" >&2
+	exit 1
+fi
+docker exec --interactive "${target_container}" sh -ceu \
+	'exec pg_restore --no-owner --no-privileges --exit-on-error --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' \
+	<"${staging}/database.dump"
+
+target_fingerprint=$(query "${target_container}" "${fingerprint_sql}")
+if [[ ${target_fingerprint} != "${source_fingerprint}" ]]; then
+	echo "restored observations do not match the source (${target_fingerprint} != ${source_fingerprint}); the source is untouched" >&2
+	exit 1
+fi
+# The service role must still read and write what it owns.
+privileges=$(query "${target_container}" "SELECT has_table_privilege(current_user, 'absolute_vulnerability_evidence_witness_observations', 'SELECT') AND has_table_privilege(current_user, 'absolute_vulnerability_evidence_witness_observations', 'INSERT');")
+if [[ ${privileges} != t ]]; then
+	echo "the witness role cannot read and write the restored observations" >&2
+	exit 1
+fi
+docker stop "${target_container}" >/dev/null
+completed=1
+
+printf '{"contract":"absolutejs.vulnerability-evidence-witness-postgres-cutover/v1","sourceMajor":%s,"targetMajor":%s,"observations":%s,"fingerprint":"%s","targetVolume":"%s","completedAt":"%s"}\n' \
+	"${source_major}" "${target_major}" "${source_rows}" "${source_fingerprint#* }" \
+	"${target_volume}" "$(date --utc +%Y-%m-%dT%H:%M:%SZ)"

@@ -1,9 +1,11 @@
 # Witness PostgreSQL 19 migration plan
 
-Status — proposed, pending a separate release and operator approval. Witness
-0.7.16 on npm does not migrate a database. Keep the container release blocked
-until both image scans, the restore rehearsal and the signing gates pass.
-Do not point PostgreSQL 19 at an existing PostgreSQL 18 volume.
+Status — implemented in witness 0.7.19; host cutover pending operator
+approval, one witness at a time. The operator runbook is
+[PostgreSQL 19 cutover](../witness/deploy/single-host/README.md#postgresql-19-cutover),
+and CI rehearses it end to end (`witness/tests/witness-postgres19-cutover.sh`).
+Do not point PostgreSQL 19 at an existing PostgreSQL 18 volume: 0.7.19 uses
+a new `postgres19-data` volume and leaves `postgres-data` untouched.
 
 ## Prepare the release
 
