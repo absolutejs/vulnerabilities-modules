@@ -18,3 +18,19 @@ ignore:
   - vulnerability: CVE-2026-146837
     package:
       name: glibc-2.44
+  # Two heap overflows in SQLite's FTS5 full-text search, reached by opening a
+  # crafted SQLite file or running SQL against an FTS5 table. sqlite-libs is in
+  # the Chainguard PostgreSQL 19 image only because Heimdal Kerberos links it
+  # (libkrb5, libhdb, cyrus-sasl's libsql). PostgreSQL does not link SQLite,
+  # the witness does not use Kerberos or SASL, and no SQL sent to PostgreSQL
+  # reaches it. No fixed build exists: the newest image has the same 3.55.0-r0.
+  # Scoped to sqlite-libs: the same IDs in anything else still fail the scan.
+  # Reviewed 2026-12-26 (vulnerabilities-modules#18).
+  # EXPIRES 2027-01-09: refresh the PostgreSQL digest and drop both entries
+  # once a fixed sqlite-libs ships.
+  - vulnerability: CVE-2026-154739
+    package:
+      name: sqlite-libs
+  - vulnerability: CVE-2026-154740
+    package:
+      name: sqlite-libs
