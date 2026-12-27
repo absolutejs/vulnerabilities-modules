@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Accepts Queue 0.11 through 0.16, so an app that has moved on installs one Queue and one Telemetry"
+				}
+			],
+			"date": "2026-12-27",
+			"version": "0.3.2"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Health: the worker's own stores (feed leases, inventory, findings, observations, risk, remediation, VEX) record under vulnerability_worker, and the risk pass's direct snapshot reads under vulnerability_feed_store; nothing recorded them before",
 					"symbols": [
